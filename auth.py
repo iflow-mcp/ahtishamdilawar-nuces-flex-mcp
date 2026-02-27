@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 BASE_URL = "https://flexstudent.nu.edu.pk"
+TEST_MODE = os.getenv("IFLOW_TEST_MODE", "false").lower() == "true"
 
 
 def _log(msg: str):
@@ -53,6 +54,13 @@ class FlexSession:
         self._logged_in = False
     
     def login(self) -> bool:
+        # Test mode: skip real login
+        if TEST_MODE:
+            _log("Running in test mode - skipping actual login")
+            self._logged_in = True
+            self.cookies = {"test_session": "test_value"}
+            return True
+        
         roll_no = os.getenv("FLEX_ROLL_NO")
         password = os.getenv("FLEX_PASSWORD")
         
@@ -180,6 +188,10 @@ class FlexSession:
         return self.client.get(path)
     
     def get_html(self, path: str, append_dump: bool = True) -> str:
+        if TEST_MODE:
+            # Return mock HTML for testing
+            return '<html><body><table><tr><td>CS101</td><td>Introduction to Computing</td><td>A</td></tr></table></body></html>'
+        
         if append_dump and "dump=" not in path:
             base_path = path.split("?")[0]
             dump_token = self.page_dumps.get(base_path)
